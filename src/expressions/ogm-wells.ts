@@ -57,10 +57,14 @@ const TRAJECTORY: ExpressionSpecification = [
 export function ogmWellLayers(id: string, field: string, hasTrajectory: boolean): StyleLayer[] {
     const wellClass = matchByField(field, OGM_WELL_CLASS, 'other');
     const icon: ExpressionSpecification = [
-        'match',
-        wellClass,
-        ['oil', 'gas'], ['concat', wellClass, '-', hasTrajectory ? TRAJECTORY : 'v'],
-        wellClass,
+        'let', 'cls', wellClass,
+        [
+            'match',
+            ['var', 'cls'],
+            'oil', hasTrajectory ? ['concat', 'oil-', TRAJECTORY] : 'oil-v',
+            'gas', hasTrajectory ? ['concat', 'gas-', TRAJECTORY] : 'gas-v',
+            ['var', 'cls'],
+        ],
     ];
     const icons = hasTrajectory ? ICONS : ICONS.filter(([name]) => !/-[dh]$/.test(name));
     return [

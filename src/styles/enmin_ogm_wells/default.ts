@@ -8,7 +8,22 @@ export const spec = {
     kind: 'vector',
     assets: ['pmtiles'],
     title: "wellswithtops_hascore",
-} satisfies Binding & { render: string };
+    field: 'welltype',
+    legend: [
+        { label: 'Carbon Dioxide Well', value: 'Carbon Dioxide Well', color: '#009688', stroke: '#232323' },
+        { label: 'Dry Hole', value: 'Dry Hole', color: '#b71c1c', stroke: '#232323' },
+        { label: 'Gas Injection Well', value: 'Gas Injection Well', color: '#f46d43', stroke: '#232323' },
+        { label: 'Gas Storage Well', value: 'Gas Storage Well', color: '#bd0026', stroke: '#232323' },
+        { label: 'Gas Well', value: 'Gas Well', color: '#e31a1c', stroke: '#232323' },
+        { label: 'Helium Well', value: 'Helium Well', color: '#e6ab02', stroke: '#232323' },
+        { label: 'Oil Well', value: 'Oil Well', color: '#33a02c', stroke: '#232323' },
+        { label: 'Test Well', value: 'Test Well', color: '#8e5ccb', stroke: '#232323' },
+        { label: 'Unknown', value: 'Unknown', color: '#9e9e9e', stroke: '#232323' },
+        { label: 'Water Disposal Well', value: 'Water Disposal Well', color: '#6baed6', stroke: '#232323' },
+        { label: 'Water Injection Well', value: 'Water Injection Well', color: '#1f78b4', stroke: '#232323' },
+        { label: 'Water Source Well', value: 'Water Source Well', color: '#08519c', stroke: '#232323' },
+    ],
+} satisfies Binding & { render: string; field: string };
 
 // Faithful translation of the SLD rules (filters + paint preserved). Tune as needed.
 const layers: StyleLayer[] = [
@@ -16,8 +31,8 @@ const layers: StyleLayer[] = [
         "id": "enmin_ogm_wells-0",
         "type": "circle",
         "paint": {
-            "circle-radius": 3.5,
-            "circle-color": "#e54baa",
+            "circle-radius": 2.5,
+            "circle-color": "#009688",
             "circle-stroke-width": 0.5,
             "circle-stroke-color": "#232323"
         },
@@ -40,8 +55,8 @@ const layers: StyleLayer[] = [
         "id": "enmin_ogm_wells-1",
         "type": "circle",
         "paint": {
-            "circle-radius": 3.5,
-            "circle-color": "#aced8d",
+            "circle-radius": 2,
+            "circle-color": "#b71c1c",
             "circle-stroke-width": 0.5,
             "circle-stroke-color": "#232323"
         },
@@ -64,8 +79,8 @@ const layers: StyleLayer[] = [
         "id": "enmin_ogm_wells-2",
         "type": "circle",
         "paint": {
-            "circle-radius": 3.5,
-            "circle-color": "#fbff10",
+            "circle-radius": 2.5,
+            "circle-color": "#f46d43",
             "circle-stroke-width": 0.5,
             "circle-stroke-color": "#232323"
         },
@@ -88,8 +103,8 @@ const layers: StyleLayer[] = [
         "id": "enmin_ogm_wells-3",
         "type": "circle",
         "paint": {
-            "circle-radius": 3.5,
-            "circle-color": "#12d82c",
+            "circle-radius": 2.5,
+            "circle-color": "#bd0026",
             "circle-stroke-width": 0.5,
             "circle-stroke-color": "#232323"
         },
@@ -112,8 +127,8 @@ const layers: StyleLayer[] = [
         "id": "enmin_ogm_wells-4",
         "type": "circle",
         "paint": {
-            "circle-radius": 3.5,
-            "circle-color": "#c960d2",
+            "circle-radius": 2.5,
+            "circle-color": "#e31a1c",
             "circle-stroke-width": 0.5,
             "circle-stroke-color": "#232323"
         },
@@ -136,8 +151,8 @@ const layers: StyleLayer[] = [
         "id": "enmin_ogm_wells-5",
         "type": "circle",
         "paint": {
-            "circle-radius": 3.5,
-            "circle-color": "#afd03a",
+            "circle-radius": 2.5,
+            "circle-color": "#e6ab02",
             "circle-stroke-width": 0.5,
             "circle-stroke-color": "#232323"
         },
@@ -160,8 +175,8 @@ const layers: StyleLayer[] = [
         "id": "enmin_ogm_wells-6",
         "type": "circle",
         "paint": {
-            "circle-radius": 3.5,
-            "circle-color": "#7a7add",
+            "circle-radius": 2.5,
+            "circle-color": "#33a02c",
             "circle-stroke-width": 0.5,
             "circle-stroke-color": "#232323"
         },
@@ -184,7 +199,7 @@ const layers: StyleLayer[] = [
         "id": "enmin_ogm_wells-7",
         "type": "circle",
         "paint": {
-            "circle-radius": 3.5,
+            "circle-radius": 2.5,
             "circle-color": "#8e5ccb",
             "circle-stroke-width": 0.5,
             "circle-stroke-color": "#232323"
@@ -208,8 +223,8 @@ const layers: StyleLayer[] = [
         "id": "enmin_ogm_wells-8",
         "type": "circle",
         "paint": {
-            "circle-radius": 3.5,
-            "circle-color": "#d14b11",
+            "circle-radius": 2.5,
+            "circle-color": "#9e9e9e",
             "circle-stroke-width": 0.5,
             "circle-stroke-color": "#232323"
         },
@@ -232,8 +247,8 @@ const layers: StyleLayer[] = [
         "id": "enmin_ogm_wells-9",
         "type": "circle",
         "paint": {
-            "circle-radius": 3.5,
-            "circle-color": "#3fccd6",
+            "circle-radius": 2.5,
+            "circle-color": "#6baed6",
             "circle-stroke-width": 0.5,
             "circle-stroke-color": "#232323"
         },
@@ -256,8 +271,8 @@ const layers: StyleLayer[] = [
         "id": "enmin_ogm_wells-10",
         "type": "circle",
         "paint": {
-            "circle-radius": 3.5,
-            "circle-color": "#4388d6",
+            "circle-radius": 2.5,
+            "circle-color": "#1f78b4",
             "circle-stroke-width": 0.5,
             "circle-stroke-color": "#232323"
         },
@@ -280,8 +295,8 @@ const layers: StyleLayer[] = [
         "id": "enmin_ogm_wells-11",
         "type": "circle",
         "paint": {
-            "circle-radius": 3.5,
-            "circle-color": "#c84b5f",
+            "circle-radius": 2.5,
+            "circle-color": "#08519c",
             "circle-stroke-width": 0.5,
             "circle-stroke-color": "#232323"
         },

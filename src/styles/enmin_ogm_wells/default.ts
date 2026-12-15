@@ -63,8 +63,9 @@ const trajectory: ExpressionSpecification = [
 ];
 
 const icon: ExpressionSpecification = [
-    'case',
-    ['in', wellClass, ['literal', ['oil', 'gas']]], ['concat', wellClass, '-', trajectory],
+    'match',
+    wellClass,
+    ['oil', 'gas'], ['concat', wellClass, '-', trajectory],
     wellClass,
 ];
 

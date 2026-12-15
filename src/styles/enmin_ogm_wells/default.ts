@@ -1,40 +1,7 @@
-/**
- * Oil and gas wells, symbolized like the Utah Division of Oil, Gas and Mining well map: every well
- * draws at every zoom. Below zoom 9 each well is a small circle in its commodity color. From zoom 9
- * each well gets its DOGM symbol: shape for function and trajectory, color for commodity.
- *
- * The symbols are one layer per icon. A z9 tile in the Uinta Basin holds up to ~6,300 wells of one
- * icon but ~10,000 of one commodity, and MapLibre caps a symbol layer at 8,192 icons per tile.
- */
-import type { ExpressionSpecification } from 'maplibre-gl';
-import type { Binding, LegendShape, StyleLayer } from '../../types';
-import type { SpriteRecipe, WellGlyph } from '../../sprites';
-import { interpolateByZoom, matchByField, matchByValue } from '../../expressions/categorical';
-import { OGM_WELL_CLASS, OGM_WELL_CLASSES, OGM_WELL_COLORS, OGM_WELL_LABELS, type OgmWellClass } from '../../palettes/ogm-wells';
-
-const SYMBOL_ZOOM = 9;
-const CELL_PX = 40;   // gen-sprites cell size at 1x
-
-// One marker diameter (px) by zoom for circles and icons, so the switch at SYMBOL_ZOOM keeps size
-// and Esri, which reads a single size ramp, sizes both the same.
-const DIAMETER: [number, number][] = [[4, 2], [7, 4], [9, 8], [13, 18], [16, 22]];
-const CIRCLE: LegendShape = 'circle';
-
-// Bottom to top: dry holes and odd types under the producing wells.
-const ICONS: [string, OgmWellClass, WellGlyph][] = [
-    ['other', 'other', 'ring'],
-    ['dry', 'dry', 'crosshair'],
-    ['source', 'source', 'ring'],
-    ['disposal', 'disposal', 'triangle'],
-    ['injection', 'injection', 'slash'],
-    ['co2', 'co2', 'disc'],
-    ['oil-v', 'oil', 'disc'],
-    ['oil-d', 'oil', 'down'],
-    ['oil-h', 'oil', 'diamond'],
-    ['gas-v', 'gas', 'rays'],
-    ['gas-d', 'gas', 'down'],
-    ['gas-h', 'gas', 'diamond'],
-];
+/** Oil and gas wells, symbolized like the DOGM well map. See expressions/ogm-wells.ts. */
+import type { Binding, StyleLayer } from '../../types';
+import type { SpriteRecipe } from '../../sprites';
+import { ogmWellLayers, ogmWellLegend, ogmWellSprite } from '../../expressions/ogm-wells';
 
 export const spec = {
     itemId: 'enmin_ogm_wells',
@@ -44,52 +11,10 @@ export const spec = {
     title: 'Oil and gas wells',
     field: 'welltype',
     sprite: 'styles/enmin_ogm_wells/sprite',
-    legend: OGM_WELL_CLASSES.map((c) => ({ label: OGM_WELL_LABELS[c], color: OGM_WELL_COLORS[c], shape: CIRCLE })),
+    legend: ogmWellLegend,
 } satisfies Binding & { render: string; field: string; sprite: string };
 
-export const sprite: SpriteRecipe = {
-    shape: 'well',
-    values: { constant: ICONS.map(([name]) => name) },
-    cells: () => ICONS.map(([name, cls, glyph]) => ({ names: [`ogm-${name}`], fill: OGM_WELL_COLORS[cls], glyph })),
-};
+export const sprite: SpriteRecipe = ogmWellSprite;
 
-const wellClass = matchByField('welltype', OGM_WELL_CLASS, 'other');
-
-const trajectory: ExpressionSpecification = [
-    'case',
-    ['==', ['coalesce', ['get', 'dir_horiz'], 'N'], 'Y'], 'h',
-    ['==', ['coalesce', ['get', 'dir_direct'], 'N'], 'Y'], 'd',
-    'v',
-];
-
-const icon: ExpressionSpecification = [
-    'match',
-    wellClass,
-    ['oil', 'gas'], ['concat', wellClass, '-', trajectory],
-    wellClass,
-];
-
-const layers: StyleLayer[] = [
-    {
-        id: 'enmin_ogm_wells-circle',
-        type: 'circle',
-        maxzoom: SYMBOL_ZOOM,
-        paint: {
-            'circle-color': matchByValue(wellClass, OGM_WELL_COLORS, OGM_WELL_COLORS.other),
-            'circle-radius': interpolateByZoom(DIAMETER.map(([z, d]) => [z, d / 2])),
-        },
-    },
-    ...ICONS.map(([name]): StyleLayer => ({
-        id: `enmin_ogm_wells-${name}`,
-        type: 'symbol',
-        minzoom: SYMBOL_ZOOM,
-        filter: ['==', icon, name],
-        layout: {
-            'icon-image': `ogm-${name}`,
-            'icon-size': interpolateByZoom(DIAMETER.map(([z, d]) => [z, d / CELL_PX])),
-            'icon-allow-overlap': true,
-            'icon-ignore-placement': true,
-        },
-    })),
-];
+const layers: StyleLayer[] = ogmWellLayers('enmin_ogm_wells', 'welltype', true);
 export default layers;

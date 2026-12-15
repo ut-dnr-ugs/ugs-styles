@@ -45,6 +45,7 @@ const KNOWN_PROBES: Record<string, string[]> = {
     // Esri's default symbol is one symbol at one scale, so an unseen value draws the zoom-9+ icon
     // at every scale, and an unseen dir_* value falls to it instead of to a vertical well.
     'enmin_ogm_wells/default': ['symbol kind', 'icon'],
+    'enmin_ccs_wells_formation/default': ['symbol kind'],
 };
 const KNOWN_EDGE: Record<string, string> = {
     'two circles stacked (halo)': 'points draw only the top circle or icon',

@@ -137,9 +137,6 @@ function drawWell(ctx: SKRSContext2D, ox: number, oy: number, cell: SpriteCell, 
         ctx.closePath();
     };
     const ring = (radius: number) => { ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2); };
-    const line = (x0: number, y0: number, x1: number, y1: number) => {
-        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
-    };
     const solid = () => {
         ctx.fillStyle = color; ctx.fill();
         ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = sw / 2; ctx.stroke();
@@ -156,23 +153,27 @@ function drawWell(ctx: SKRSContext2D, ox: number, oy: number, cell: SpriteCell, 
         case 'triangle': path([[0.5, 0.12], [0.9, 0.85], [0.1, 0.85]]); ctx.stroke(); break;
         case 'slash': {
             ring(r * 0.65); ctx.stroke();
-            const d = r * 0.46;
-            line(cx - d, cy + d, cx + d, cy - d);
+            const d = r * 0.65 * Math.SQRT1_2;
+            ctx.beginPath(); ctx.moveTo(cx - d, cy + d); ctx.lineTo(cx + d, cy - d); ctx.stroke();
             break;
         }
         case 'rays':
             ring(r * 0.45); ctx.stroke();
+            ctx.beginPath();
             for (let i = 0; i < 8; i++) {
                 const a = (i * Math.PI) / 4, c = Math.cos(a), n = Math.sin(a);
-                line(cx + c * r * 0.68, cy + n * r * 0.68, cx + c * r, cy + n * r);
+                ctx.moveTo(cx + c * r * 0.68, cy + n * r * 0.68); ctx.lineTo(cx + c * r, cy + n * r);
             }
+            ctx.stroke();
             break;
         case 'crosshair':
             ring(r * 0.55); ctx.stroke();
+            ctx.beginPath();
             for (const a of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) {
                 const c = Math.cos(a), n = Math.sin(a);
-                line(cx + c * r * 0.3, cy + n * r * 0.3, cx + c * r, cy + n * r);
+                ctx.moveTo(cx + c * r * 0.3, cy + n * r * 0.3); ctx.lineTo(cx + c * r, cy + n * r);
             }
+            ctx.stroke();
             break;
     }
 }

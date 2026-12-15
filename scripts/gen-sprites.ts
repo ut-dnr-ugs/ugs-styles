@@ -126,11 +126,63 @@ function drawSlash(ctx: SKRSContext2D, ox: number, oy: number, cell: SpriteCell,
     ctx.restore();
 }
 
+// DOGM well symbols, one glyph per cell in cell.fill. Solid glyphs get a thin white halo so they
+// stay apart on a dense well pad; open glyphs are a stroke only.
+function drawWell(ctx: SKRSContext2D, ox: number, oy: number, cell: SpriteCell, scale: number): void {
+    const s = SIZE * scale, sw = STROKE_W * scale, cx = ox + s / 2, cy = oy + s / 2, r = s / 2 - sw;
+    const color = cell.fill ?? '#9E9E9E';
+    const path = (pts: [number, number][]) => {
+        ctx.beginPath();
+        pts.forEach(([x, y], i) => (i ? ctx.lineTo(ox + x * s, oy + y * s) : ctx.moveTo(ox + x * s, oy + y * s)));
+        ctx.closePath();
+    };
+    const ring = (radius: number) => { ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2); };
+    const line = (x0: number, y0: number, x1: number, y1: number) => {
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    };
+    const solid = () => {
+        ctx.fillStyle = color; ctx.fill();
+        ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = sw / 2; ctx.stroke();
+    };
+    ctx.strokeStyle = color;
+    ctx.lineWidth = sw;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    switch (cell.glyph) {
+        case 'disc': ring(r * 0.6); solid(); break;
+        case 'down': path([[0.12, 0.2], [0.88, 0.2], [0.5, 0.88]]); solid(); break;
+        case 'diamond': path([[0.5, 0.08], [0.92, 0.5], [0.5, 0.92], [0.08, 0.5]]); solid(); break;
+        case 'ring': ring(r * 0.65); ctx.stroke(); break;
+        case 'triangle': path([[0.5, 0.12], [0.9, 0.85], [0.1, 0.85]]); ctx.stroke(); break;
+        case 'slash': {
+            ring(r * 0.65); ctx.stroke();
+            const d = r * 0.46;
+            line(cx - d, cy + d, cx + d, cy - d);
+            break;
+        }
+        case 'rays':
+            ring(r * 0.45); ctx.stroke();
+            for (let i = 0; i < 8; i++) {
+                const a = (i * Math.PI) / 4, c = Math.cos(a), n = Math.sin(a);
+                line(cx + c * r * 0.68, cy + n * r * 0.68, cx + c * r, cy + n * r);
+            }
+            break;
+        case 'crosshair':
+            ring(r * 0.55); ctx.stroke();
+            for (const a of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) {
+                const c = Math.cos(a), n = Math.sin(a);
+                line(cx + c * r * 0.3, cy + n * r * 0.3, cx + c * r, cy + n * r);
+            }
+            break;
+    }
+}
+
 const SHAPES: Record<SpriteRecipe['shape'], (ctx: SKRSContext2D, ox: number, oy: number, cell: SpriteCell, scale: number) => void> = {
     triangle: drawTriangle,
     pie: drawPie,
     asterisk: drawAsterisk,
     slash: drawSlash,
+    well: drawWell,
 };
 
 // --- packing (shared) ---------------------------------------------------------------------------

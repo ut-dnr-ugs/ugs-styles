@@ -1,319 +1,94 @@
-// Seeded from live GeoServer: ../sldStyleFiles/energy_minerals/energy_minerals_wells_style.sld (WMS GetStyles → geostyler, one-time capture).
-// GeoServer is retiring — this committed module is now the source of truth; edit freely.
-import type { Binding, StyleLayer } from '../../types';
+/**
+ * Oil and gas wells, symbolized like the Utah Division of Oil, Gas and Mining well map: every well
+ * draws at every zoom. Below zoom 9 each well is a small circle in its commodity color. From zoom 9
+ * each well gets its DOGM symbol: shape for function and trajectory, color for commodity.
+ *
+ * The symbols are one layer per icon. A z9 tile in the Uinta Basin holds up to ~6,300 wells of one
+ * icon but ~10,000 of one commodity, and MapLibre caps a symbol layer at 8,192 icons per tile.
+ */
+import type { ExpressionSpecification } from 'maplibre-gl';
+import type { Binding, LegendShape, StyleLayer } from '../../types';
+import type { SpriteRecipe, WellGlyph } from '../../sprites';
+import { interpolateByZoom, matchByField, matchByValue } from '../../expressions/categorical';
+import { OGM_WELL_CLASS, OGM_WELL_CLASSES, OGM_WELL_COLORS, OGM_WELL_LABELS, type OgmWellClass } from '../../palettes/ogm-wells';
+
+const SYMBOL_ZOOM = 9;
+const CELL_PX = 40;   // gen-sprites cell size at 1x
+
+// One marker diameter (px) by zoom for circles and icons, so the switch at SYMBOL_ZOOM keeps size
+// and Esri, which reads a single size ramp, sizes both the same.
+const DIAMETER: [number, number][] = [[4, 2], [7, 4], [9, 8], [13, 18], [16, 22]];
+const CIRCLE: LegendShape = 'circle';
+
+// Bottom to top: dry holes and odd types under the producing wells.
+const ICONS: [string, OgmWellClass, WellGlyph][] = [
+    ['other', 'other', 'ring'],
+    ['dry', 'dry', 'crosshair'],
+    ['source', 'source', 'ring'],
+    ['disposal', 'disposal', 'triangle'],
+    ['injection', 'injection', 'slash'],
+    ['co2', 'co2', 'disc'],
+    ['oil-v', 'oil', 'disc'],
+    ['oil-d', 'oil', 'down'],
+    ['oil-h', 'oil', 'diamond'],
+    ['gas-v', 'gas', 'rays'],
+    ['gas-d', 'gas', 'down'],
+    ['gas-h', 'gas', 'diamond'],
+];
 
 export const spec = {
     itemId: 'enmin_ogm_wells',
     render: 'default',
     kind: 'vector',
     assets: ['pmtiles'],
-    title: "wellswithtops_hascore",
+    title: 'Oil and gas wells',
     field: 'welltype',
-    legend: [
-        { label: 'Carbon Dioxide Well', value: 'Carbon Dioxide Well', color: '#009688', stroke: '#232323' },
-        { label: 'Dry Hole', value: 'Dry Hole', color: '#b71c1c', stroke: '#232323' },
-        { label: 'Gas Injection Well', value: 'Gas Injection Well', color: '#f46d43', stroke: '#232323' },
-        { label: 'Gas Storage Well', value: 'Gas Storage Well', color: '#bd0026', stroke: '#232323' },
-        { label: 'Gas Well', value: 'Gas Well', color: '#e31a1c', stroke: '#232323' },
-        { label: 'Helium Well', value: 'Helium Well', color: '#e6ab02', stroke: '#232323' },
-        { label: 'Oil Well', value: 'Oil Well', color: '#33a02c', stroke: '#232323' },
-        { label: 'Test Well', value: 'Test Well', color: '#8e5ccb', stroke: '#232323' },
-        { label: 'Unknown', value: 'Unknown', color: '#9e9e9e', stroke: '#232323' },
-        { label: 'Water Disposal Well', value: 'Water Disposal Well', color: '#6baed6', stroke: '#232323' },
-        { label: 'Water Injection Well', value: 'Water Injection Well', color: '#1f78b4', stroke: '#232323' },
-        { label: 'Water Source Well', value: 'Water Source Well', color: '#08519c', stroke: '#232323' },
-    ],
-} satisfies Binding & { render: string; field: string };
+    sprite: 'styles/enmin_ogm_wells/sprite',
+    legend: OGM_WELL_CLASSES.map((c) => ({ label: OGM_WELL_LABELS[c], color: OGM_WELL_COLORS[c], shape: CIRCLE })),
+} satisfies Binding & { render: string; field: string; sprite: string };
 
-// Faithful translation of the SLD rules (filters + paint preserved). Tune as needed.
+export const sprite: SpriteRecipe = {
+    shape: 'well',
+    values: { constant: ICONS.map(([name]) => name) },
+    cells: () => ICONS.map(([name, cls, glyph]) => ({ names: [`ogm-${name}`], fill: OGM_WELL_COLORS[cls], glyph })),
+};
+
+const wellClass = matchByField('welltype', OGM_WELL_CLASS, 'other');
+
+const trajectory: ExpressionSpecification = [
+    'case',
+    ['==', ['coalesce', ['get', 'dir_horiz'], 'N'], 'Y'], 'h',
+    ['==', ['coalesce', ['get', 'dir_direct'], 'N'], 'Y'], 'd',
+    'v',
+];
+
+const icon: ExpressionSpecification = [
+    'case',
+    ['in', wellClass, ['literal', ['oil', 'gas']]], ['concat', wellClass, '-', trajectory],
+    wellClass,
+];
+
 const layers: StyleLayer[] = [
     {
-        "id": "enmin_ogm_wells-0",
-        "type": "circle",
-        "paint": {
-            "circle-radius": 2.5,
-            "circle-color": "#009688",
-            "circle-stroke-width": 0.5,
-            "circle-stroke-color": "#232323"
+        id: 'enmin_ogm_wells-circle',
+        type: 'circle',
+        maxzoom: SYMBOL_ZOOM,
+        paint: {
+            'circle-color': matchByValue(wellClass, OGM_WELL_COLORS, OGM_WELL_COLORS.other),
+            'circle-radius': interpolateByZoom(DIAMETER.map(([z, d]) => [z, d / 2])),
         },
-        "filter": [
-            "==",
-            [
-                "downcase",
-                [
-                    "to-string",
-                    [
-                        "get",
-                        "welltype"
-                    ]
-                ]
-            ],
-            "carbon dioxide well"
-        ]
     },
-    {
-        "id": "enmin_ogm_wells-1",
-        "type": "circle",
-        "paint": {
-            "circle-radius": 2,
-            "circle-color": "#b71c1c",
-            "circle-stroke-width": 0.5,
-            "circle-stroke-color": "#232323"
+    ...ICONS.map(([name]): StyleLayer => ({
+        id: `enmin_ogm_wells-${name}`,
+        type: 'symbol',
+        minzoom: SYMBOL_ZOOM,
+        filter: ['==', icon, name],
+        layout: {
+            'icon-image': `ogm-${name}`,
+            'icon-size': interpolateByZoom(DIAMETER.map(([z, d]) => [z, d / CELL_PX])),
+            'icon-allow-overlap': true,
+            'icon-ignore-placement': true,
         },
-        "filter": [
-            "==",
-            [
-                "downcase",
-                [
-                    "to-string",
-                    [
-                        "get",
-                        "welltype"
-                    ]
-                ]
-            ],
-            "dry hole"
-        ]
-    },
-    {
-        "id": "enmin_ogm_wells-2",
-        "type": "circle",
-        "paint": {
-            "circle-radius": 2.5,
-            "circle-color": "#f46d43",
-            "circle-stroke-width": 0.5,
-            "circle-stroke-color": "#232323"
-        },
-        "filter": [
-            "==",
-            [
-                "downcase",
-                [
-                    "to-string",
-                    [
-                        "get",
-                        "welltype"
-                    ]
-                ]
-            ],
-            "gas injection well"
-        ]
-    },
-    {
-        "id": "enmin_ogm_wells-3",
-        "type": "circle",
-        "paint": {
-            "circle-radius": 2.5,
-            "circle-color": "#bd0026",
-            "circle-stroke-width": 0.5,
-            "circle-stroke-color": "#232323"
-        },
-        "filter": [
-            "==",
-            [
-                "downcase",
-                [
-                    "to-string",
-                    [
-                        "get",
-                        "welltype"
-                    ]
-                ]
-            ],
-            "gas storage well"
-        ]
-    },
-    {
-        "id": "enmin_ogm_wells-4",
-        "type": "circle",
-        "paint": {
-            "circle-radius": 2.5,
-            "circle-color": "#e31a1c",
-            "circle-stroke-width": 0.5,
-            "circle-stroke-color": "#232323"
-        },
-        "filter": [
-            "==",
-            [
-                "downcase",
-                [
-                    "to-string",
-                    [
-                        "get",
-                        "welltype"
-                    ]
-                ]
-            ],
-            "gas well"
-        ]
-    },
-    {
-        "id": "enmin_ogm_wells-5",
-        "type": "circle",
-        "paint": {
-            "circle-radius": 2.5,
-            "circle-color": "#e6ab02",
-            "circle-stroke-width": 0.5,
-            "circle-stroke-color": "#232323"
-        },
-        "filter": [
-            "==",
-            [
-                "downcase",
-                [
-                    "to-string",
-                    [
-                        "get",
-                        "welltype"
-                    ]
-                ]
-            ],
-            "helium well"
-        ]
-    },
-    {
-        "id": "enmin_ogm_wells-6",
-        "type": "circle",
-        "paint": {
-            "circle-radius": 2.5,
-            "circle-color": "#33a02c",
-            "circle-stroke-width": 0.5,
-            "circle-stroke-color": "#232323"
-        },
-        "filter": [
-            "==",
-            [
-                "downcase",
-                [
-                    "to-string",
-                    [
-                        "get",
-                        "welltype"
-                    ]
-                ]
-            ],
-            "oil well"
-        ]
-    },
-    {
-        "id": "enmin_ogm_wells-7",
-        "type": "circle",
-        "paint": {
-            "circle-radius": 2.5,
-            "circle-color": "#8e5ccb",
-            "circle-stroke-width": 0.5,
-            "circle-stroke-color": "#232323"
-        },
-        "filter": [
-            "==",
-            [
-                "downcase",
-                [
-                    "to-string",
-                    [
-                        "get",
-                        "welltype"
-                    ]
-                ]
-            ],
-            "test well"
-        ]
-    },
-    {
-        "id": "enmin_ogm_wells-8",
-        "type": "circle",
-        "paint": {
-            "circle-radius": 2.5,
-            "circle-color": "#9e9e9e",
-            "circle-stroke-width": 0.5,
-            "circle-stroke-color": "#232323"
-        },
-        "filter": [
-            "==",
-            [
-                "downcase",
-                [
-                    "to-string",
-                    [
-                        "get",
-                        "welltype"
-                    ]
-                ]
-            ],
-            "unknown"
-        ]
-    },
-    {
-        "id": "enmin_ogm_wells-9",
-        "type": "circle",
-        "paint": {
-            "circle-radius": 2.5,
-            "circle-color": "#6baed6",
-            "circle-stroke-width": 0.5,
-            "circle-stroke-color": "#232323"
-        },
-        "filter": [
-            "==",
-            [
-                "downcase",
-                [
-                    "to-string",
-                    [
-                        "get",
-                        "welltype"
-                    ]
-                ]
-            ],
-            "water disposal well"
-        ]
-    },
-    {
-        "id": "enmin_ogm_wells-10",
-        "type": "circle",
-        "paint": {
-            "circle-radius": 2.5,
-            "circle-color": "#1f78b4",
-            "circle-stroke-width": 0.5,
-            "circle-stroke-color": "#232323"
-        },
-        "filter": [
-            "==",
-            [
-                "downcase",
-                [
-                    "to-string",
-                    [
-                        "get",
-                        "welltype"
-                    ]
-                ]
-            ],
-            "water injection well"
-        ]
-    },
-    {
-        "id": "enmin_ogm_wells-11",
-        "type": "circle",
-        "paint": {
-            "circle-radius": 2.5,
-            "circle-color": "#08519c",
-            "circle-stroke-width": 0.5,
-            "circle-stroke-color": "#232323"
-        },
-        "filter": [
-            "==",
-            [
-                "downcase",
-                [
-                    "to-string",
-                    [
-                        "get",
-                        "welltype"
-                    ]
-                ]
-            ],
-            "water source well"
-        ]
-    }
+    })),
 ];
 export default layers;

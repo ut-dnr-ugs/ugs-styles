@@ -21,10 +21,13 @@ export type SpriteCell = {
     fill?: string;                   // `triangle`: fill + stroke · `asterisk`: arm color
     stroke?: string;
     wedges?: readonly string[];      // `pie`: ordered wedge colors (a single color = a solid disc)
+    glyph?: WellGlyph;               // `well`: which DOGM well symbol to draw in `fill`
 };
 
+export type WellGlyph = 'disc' | 'rays' | 'down' | 'diamond' | 'slash' | 'triangle' | 'ring' | 'crosshair';
+
 export type SpriteRecipe = {
-    shape: 'triangle' | 'pie' | 'asterisk' | 'slash';
+    shape: 'triangle' | 'pie' | 'asterisk' | 'slash' | 'well';
     // Where the frame values come from: a fixed list (output is a function of the commit —
     // reproducible, no build-time network) or the distinct values of a field read from the item's
     // live GeoParquet (for genuinely open domains, e.g. the pie's box-type combos).

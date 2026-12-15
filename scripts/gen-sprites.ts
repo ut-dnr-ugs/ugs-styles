@@ -169,10 +169,10 @@ function drawWell(ctx: SKRSContext2D, ox: number, oy: number, cell: SpriteCell, 
         case 'crosshair':
             ring(r * 0.55); ctx.stroke();
             ctx.beginPath();
-            for (const a of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) {
-                const c = Math.cos(a), n = Math.sin(a);
-                ctx.moveTo(cx + c * r * 0.3, cy + n * r * 0.3); ctx.lineTo(cx + c * r, cy + n * r);
-            }
+            ctx.moveTo(cx + r * 0.3, cy); ctx.lineTo(cx + r, cy);
+            ctx.moveTo(cx - r * 0.3, cy); ctx.lineTo(cx - r, cy);
+            ctx.moveTo(cx, cy + r * 0.3); ctx.lineTo(cx, cy + r);
+            ctx.moveTo(cx, cy - r * 0.3); ctx.lineTo(cx, cy - r);
             ctx.stroke();
             break;
     }

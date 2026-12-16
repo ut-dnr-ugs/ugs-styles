@@ -18,8 +18,9 @@ export type LegendEntry = {
     color: string;
     stroke?: string;
     value?: string;
-    values?: readonly { value: string; color: string }[];
+    values?: readonly { value: string; color: string; icon?: string }[];
     shape?: LegendShape;
+    icon?: string;
     lineStyle?: LegendLineStyle;
     teeth?: boolean;
     row?: number;

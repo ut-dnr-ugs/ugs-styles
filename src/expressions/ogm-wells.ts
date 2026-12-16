@@ -37,7 +37,15 @@ const ICONS: [string, OgmWellClass, WellGlyph][] = [
     ['gas-h', 'gas', 'diamond'],
 ];
 
-export const ogmWellLegend = OGM_WELL_CLASSES.map((c) => ({ label: OGM_WELL_LABELS[c], color: OGM_WELL_COLORS[c], shape: CIRCLE }));
+// The legend draws each class's first icon (vertical for oil and gas), so its keys can't drift from the sheet.
+const legendIcon = (c: OgmWellClass) => `ogm-${ICONS.find(([, cls]) => cls === c)?.[0] ?? c}`;
+
+export const ogmWellLegend = OGM_WELL_CLASSES.map((c) => ({
+    label: OGM_WELL_LABELS[c],
+    color: OGM_WELL_COLORS[c],
+    shape: CIRCLE,
+    icon: legendIcon(c),
+}));
 
 export const ogmWellSprite: SpriteRecipe = {
     shape: 'well',

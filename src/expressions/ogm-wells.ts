@@ -37,7 +37,23 @@ const ICONS: [string, OgmWellClass, WellGlyph][] = [
     ['gas-h', 'gas', 'diamond'],
 ];
 
-export const ogmWellLegend = OGM_WELL_CLASSES.map((c) => ({ label: OGM_WELL_LABELS[c], color: OGM_WELL_COLORS[c], shape: CIRCLE }));
+const LEGEND_ICON: Record<OgmWellClass, string> = {
+    gas: 'ogm-gas-v',
+    oil: 'ogm-oil-v',
+    injection: 'ogm-injection',
+    disposal: 'ogm-disposal',
+    source: 'ogm-source',
+    co2: 'ogm-co2',
+    dry: 'ogm-dry',
+    other: 'ogm-other',
+};
+
+export const ogmWellLegend = OGM_WELL_CLASSES.map((c) => ({
+    label: OGM_WELL_LABELS[c],
+    color: OGM_WELL_COLORS[c],
+    shape: CIRCLE,
+    icon: LEGEND_ICON[c],
+}));
 
 export const ogmWellSprite: SpriteRecipe = {
     shape: 'well',

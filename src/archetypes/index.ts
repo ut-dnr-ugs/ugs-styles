@@ -9,6 +9,8 @@
  *   point        circle; categorical by field when palette+field given, else single color
  *   continuous-raster  single-band raster: no GL layers; `colormap_name` + `rescale` ride in the
  *                manifest and the consumer draws with them (STAC render extension params)
+ *   discrete-raster    categorical/mask single-band raster: no GL layers; exact integer pixel
+ *                value -> [r, g, b, a] `colormap` (+ optional `nodata` / `legend`) rides in the manifest
  */
 import type { ExpressionSpecification, FilterSpecification } from 'maplibre-gl';
 import type { StyleLayer, StyleSpec } from '../types';
@@ -25,6 +27,7 @@ export function generate(spec: StyleSpec): StyleLayer[] {
         case 'point': return point(spec);
         case 'simple': return simple(spec);
         case 'continuous-raster': return [];
+        case 'discrete-raster': return discreteRaster(spec);
         default: {
             const bad: never = spec.archetype;
             throw new Error(`${keyOf(spec)}/${spec.render}: unknown archetype '${String(bad)}'`);
@@ -127,6 +130,24 @@ function point(spec: StyleSpec): StyleLayer[] {
     const color = p && spec.field ? matchByField(spec.field, p.fill, p.other ?? '#BDBDBD') : (spec.color ?? '#D1491C');
     const stroke = p && spec.field ? matchByField(spec.field, p.stroke ?? p.fill, p.other ?? '#858585') : '#444444';
     return [{ id: `${keyOf(spec)}-circle`, type: 'circle', paint: { 'circle-radius': 4, 'circle-color': color, 'circle-stroke-color': stroke, 'circle-stroke-width': 0.5 } }];
+}
+
+function discreteRaster(spec: StyleSpec): StyleLayer[] {
+    const entries = spec.colormap ? Object.entries(spec.colormap) : [];
+    if (!entries.length) {
+        throw new Error(`${keyOf(spec)}/${spec.render}: archetype 'discrete-raster' needs a non-empty 'colormap'`);
+    }
+    for (const [val, rgba] of entries) {
+        if (!/^-?\d+$/.test(val)) {
+            throw new Error(`${keyOf(spec)}/${spec.render}: colormap key '${val}' must be a base-10 integer`);
+        }
+        const tuple: readonly unknown[] = rgba;
+        if (!Array.isArray(tuple) || tuple.length !== 4
+            || tuple.some((c) => typeof c !== 'number' || !Number.isInteger(c) || c < 0 || c > 255)) {
+            throw new Error(`${keyOf(spec)}/${spec.render}: colormap['${val}'] must be [r,g,b,a] integers in 0..255`);
+        }
+    }
+    return [];
 }
 
 function simple(spec: StyleSpec): StyleLayer[] {

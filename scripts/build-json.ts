@@ -14,7 +14,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { generate } from '../src/archetypes';
 import { FONTSTACKS, GLYPHS_PATH } from '../src/fonts';
 import { auditDraw, type GLLayer, normalizeFills } from '../src/layers';
-import type { LegendEntry } from '../src/types';
+import type { LegendEntry, RasterColormap } from '../src/types';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
@@ -37,7 +37,7 @@ const hasLabels = (layers: GLLayer[]): boolean => layers.some((l) => l.layout?.[
 type ManifestEntry = {
     itemId?: string; collectionId?: string; render: string; kind: 'vector' | 'raster';
     assets: string[]; path: string; layer: string; title?: string;
-    colormap_name?: string; rescale?: [number, number];
+    colormap_name?: string; colormap?: RasterColormap; rescale?: [number, number]; nodata?: number;
     sprite?: string;   // CDN-relative sprite base (no extension) for icon renders (pie wedges)
     glyphs?: string;   // CDN-relative glyph template — present when the render has label layers
     // Explicit legend: the render's symbology. `value` = the field value a flat entry matches when
@@ -121,6 +121,11 @@ const main = async () => {
             if (draw.minzoom > 0) {
                 console.warn(`  ! ${relPath} — draws only at z≥${draw.minzoom.toFixed(2)}; below that the layer looks unstyled`);
             }
+            if (spec.nodata !== undefined && !Number.isFinite(spec.nodata)) {
+                console.error(`✗ ${layer.name}/${renderId} — 'nodata' must be a finite number`);
+                errors++;
+                continue;
+            }
             const outFile = resolve(OUT_DIR, relPath);
             await mkdir(dirname(outFile), { recursive: true });
             await writeFile(outFile, JSON.stringify({ layers: layersOutput }, null, 2));
@@ -139,7 +144,9 @@ const main = async () => {
                 layer: layer.name,
                 ...(spec.title ? { title: spec.title } : {}),
                 ...(spec.colormap_name ? { colormap_name: spec.colormap_name } : {}),
+                ...(spec.colormap ? { colormap: spec.colormap } : {}),
                 ...(spec.rescale ? { rescale: spec.rescale } : {}),
+                ...(typeof spec.nodata === 'number' && Number.isFinite(spec.nodata) ? { nodata: spec.nodata } : {}),
                 ...(spec.sprite ? { sprite: spec.sprite } : {}),
                 // Label renders only; consumers bind it like they bind the sprite.
                 ...(hasLabels(layersOutput) ? { glyphs: GLYPHS_PATH } : {}),

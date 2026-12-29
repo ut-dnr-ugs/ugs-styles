@@ -28,17 +28,22 @@ export type LegendEntry = {
     noData?: boolean;
 };
 
+export type RasterRgba = readonly [number, number, number, number];
+export type RasterColormap = Readonly<Record<string, RasterRgba>>;
+
 export type Binding = (
     | { itemId: string; collectionId?: never }        // == STAC item id (e.g. 'enmin_ucrc_wells', 'GQ-1560')
     | { collectionId: string; itemId?: never }        // == STAC collection id
 ) & {
     kind: 'vector' | 'raster';
-    assets: string[];                // STAC asset keys this render targets: ['pmtiles'] | ['cog']
+    assets: string[];                // STAC asset keys this render targets: ['pmtiles'] | ['visual', 'cog']
     title?: string;                  // human label for the render
     legend?: readonly LegendEntry[];
-    // raster-only render params (passed through to the STAC render extension):
+    // raster-only render params (passed through to the STAC render extension / ugs:renders):
     colormap_name?: string;
+    colormap?: RasterColormap;
     rescale?: [number, number];
+    nodata?: number;
 };
 
 export type Geom = 'fill' | 'line' | 'circle';
@@ -49,7 +54,7 @@ export type Geom = 'fill' | 'line' | 'circle';
 // default-export StyleLayer[] instead (the escape hatch). See DESIGN.md.
 export type StyleSpec = Binding & {
     render: string;                  // render id (default | by-purpose | …); unique per item
-    archetype: 'simple' | 'categorical' | 'point' | 'graduated' | 'continuous-raster';
+    archetype: 'simple' | 'categorical' | 'point' | 'graduated' | 'continuous-raster' | 'discrete-raster';
     field?: string;                  // attribute keyed on (categorical / graduated / point-by-field)
     palette?: string;                // named palette or ramp (see palettes/index.ts)
     geom?: Geom;                     // categorical/simple geometry (default 'fill')
